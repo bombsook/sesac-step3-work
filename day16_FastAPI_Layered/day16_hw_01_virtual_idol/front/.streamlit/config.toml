@@ -1,0 +1,24 @@
+# VS Code dark template adapted to the idol's yellow and violet palette.
+[theme]
+base = "dark"
+primaryColor = "#7440B8"
+backgroundColor = "#100D19"
+secondaryBackgroundColor = "#251A39"
+textColor = "#F6F2FF"
+linkColor = "#F1DC39"
+borderColor = "#604583"
+font = "sans-serif"
+baseRadius = "12px"
+buttonRadius = "12px"
+yellowColor = "#F1DC39"
+violetColor = "#B68AFF"
+showWidgetBorder = true
+showSidebarBorder = true
+
+[theme.sidebar]
+backgroundColor = "#1B1229"
+secondaryBackgroundColor = "#302043"
+textColor = "#F6F2FF"
+primaryColor = "#7440B8"
+linkColor = "#F1DC39"
+borderColor = "#604583"

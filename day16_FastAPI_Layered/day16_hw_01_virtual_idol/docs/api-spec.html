@@ -1,0 +1,107 @@
+<!doctype html><html lang="ko"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>버추얼 아이돌 · API 명세 검토</title><style>*{box-sizing:border-box}body{margin:auto;max-width:1040px;padding:32px 5%;font:16px/1.65 system-ui,sans-serif;color:#231e35;background:#f8f7fc}h1{line-height:1.2}nav{display:flex;gap:10px;flex-wrap:wrap}a{color:#522898}nav a,article{background:white;border:1px solid #dedbe7;border-radius:12px;padding:7px 15px}article{padding:20px;margin:14px 0}section{margin:38px 0}h3{margin:0}code,pre{overflow-wrap:anywhere}pre{white-space:pre-wrap;background:#f4f3f8;padding:12px;border-radius:8px;margin:4px 0}.pair{display:grid;grid-template-columns:1fr 1fr;gap:12px}@media(max-width:650px){.pair{grid-template-columns:1fr}}b.method{color:white;background:#146950;border-radius:5px;padding:2px 8px}.POST{background:#3d459f!important}.DELETE{background:#a02645!important}li{margin:.2em 0}</style><main id="top"><h1>버추얼 아이돌 API 명세</h1><p>2단계 검토안 · 라우터 6개 · 기능 11개</p><nav aria-label="라우터 목록"><a href="#idols">아이돌</a><a href="#schedules">일정</a><a href="#auth">회원</a><a href="#chat">대화</a><a href="#memos">메모</a><a href="#manager">매니저</a></nav><p>주소는 API 서버 기준입니다. 로그인한 회원과 매니저는 모든 요청에 <code>Authorization: Bearer example-token</code> 헤더를 보냅니다. 요청 본문은 JSON입니다. 목록 예시는 일부 항목만 보여 줍니다.</p>
+<section id="idols"><h2>아이돌 <small>· idols.py</small></h2>
+<article><h3>아이돌 목록</h3><p><b class="method GET">GET</b> <code>/idols</code> · 누구나</p><div class="pair"><div><strong>요청 예시</strong><pre>입력 없음</pre></div><div><strong>성공 응답 예시</strong><pre>[
+  {
+    "idol_number": 1,
+    "name": "루미",
+    "image_url": "/profiles/1.png"
+  }
+]</pre></div></div><ul><li><b>200</b> 목록 조회</li></ul></article>
+<article><h3>프로필과 사진 주소</h3><p><b class="method GET">GET</b> <code>/idols/{idol_number}</code> · 누구나</p><div class="pair"><div><strong>요청 예시</strong><pre>경로 idol_number=1</pre></div><div><strong>성공 응답 예시</strong><pre>{
+  "idol_number": 1,
+  "name": "루미",
+  "age": 23,
+  "image_url": "/profiles/1.png",
+  "personality": "차분하고 다정하다. 팬의 하루를 먼저 물어본다",
+  "speaking_style": "부드러운 반말. 문장 끝에 가끔 '응!'을 붙인다",
+  "world": "달빛 방송국에서 새벽 라디오를 진행하는 메인 보컬",
+  "look": "짙은 남색 단발머리, 초승달 머리핀, 목까지 단추를 채운 별무늬 남색 재킷과 긴 바지",
+  "likes": [
+    "새벽 산책",
+    "따뜻한 우유",
+    "편지"
+  ],
+  "catchphrase": "오늘도 달빛 켜 둘게"
+}</pre></div></div><ul><li><b>200</b> 프로필 조회</li><li><b>404</b> 해당 아이돌 없음</li><li><b>422</b> 번호가 양의 정수가 아님</li></ul></article><a href="#top">라우터 목록으로 ↑</a></section>
+<section id="schedules"><h2>일정 <small>· schedules.py</small></h2>
+<article><h3>일정 목록과 월별 검색</h3><p><b class="method GET">GET</b> <code>/schedules</code> · 누구나</p><div class="pair"><div><strong>요청 예시</strong><pre>쿼리 예시 ?idol_number=1&amp;month=2027-01
+두 조건 모두 선택. 생략하면 전체, 함께 쓰면 두 조건 모두 적용.</pre></div><div><strong>성공 응답 예시</strong><pre>[
+  {
+    "schedule_number": 4,
+    "idol_number": 1,
+    "title": "온라인 팬미팅",
+    "kind": "팬미팅",
+    "starts_at": "2027-01-09T19:00"
+  },
+  {
+    "schedule_number": 7,
+    "idol_number": 1,
+    "title": "편지 읽어 주는 밤",
+    "kind": "라이브 방송",
+    "starts_at": "2027-01-20T22:00"
+  }
+]</pre></div></div><ul><li><b>200</b> 시간순 목록 (일치 항목 없으면 [])</li><li><b>422</b> 잘못된 번호 또는 유효한 YYYY-MM이 아닌 달</li></ul></article><a href="#top">라우터 목록으로 ↑</a></section>
+<section id="auth"><h2>회원 <small>· auth.py</small></h2>
+<article><h3>팬 가입</h3><p><b class="method POST">POST</b> <code>/auth/signup</code> · 누구나</p><p><code>username</code>은 로그인 아이디입니다.</p><div class="pair"><div><strong>요청 예시</strong><pre>{
+  "username": "moon",
+  "password": "sample-pass",
+  "nickname": "달빛팬"
+}</pre></div><div><strong>성공 응답 예시</strong><pre>{
+  "nickname": "달빛팬",
+  "role": "fan"
+}</pre></div></div><ul><li><b>201</b> 팬 계정 생성</li><li><b>409</b> 이미 사용 중인 아이디</li><li><b>422</b> 필수 값 누락·공백 또는 role 등 추가 필드</li></ul></article>
+<article><h3>로그인하고 토큰 받기</h3><p><b class="method POST">POST</b> <code>/auth/login</code> · 누구나 요청 가능 (토큰 불필요)</p><p><code>username</code>은 로그인 아이디입니다.</p><div class="pair"><div><strong>요청 예시</strong><pre>{
+  "username": "moon",
+  "password": "sample-pass"
+}</pre></div><div><strong>성공 응답 예시</strong><pre>{
+  "access_token": "example-token",
+  "token_type": "bearer"
+}</pre></div></div><ul><li><b>200</b> 등록된 아이디와 비밀번호가 일치하면 토큰 발급</li><li><b>401</b> 아이디 또는 비밀번호 불일치</li><li><b>422</b> 필수 값 누락·공백</li></ul></article>
+<article><h3>내 닉네임과 역할</h3><p><b class="method GET">GET</b> <code>/auth/me</code> · 로그인한 회원</p><div class="pair"><div><strong>요청 예시</strong><pre>본문 없음</pre></div><div><strong>성공 응답 예시</strong><pre>{
+  "nickname": "달빛팬",
+  "role": "fan"
+}</pre></div></div><ul><li><b>200</b> 내 정보 조회</li><li><b>401</b> 토큰 누락·오류·만료</li></ul></article><a href="#top">라우터 목록으로 ↑</a></section>
+<section id="chat"><h2>대화 <small>· chat.py</small></h2>
+<article><h3>아이돌에게 말 보내기</h3><p><b class="method POST">POST</b> <code>/idols/{idol_number}/messages</code> · 로그인한 회원</p><div class="pair"><div><strong>요청 예시</strong><pre>경로 idol_number=1
+{"message":"다음 라이브 언제야?"}</pre></div><div><strong>성공 응답 예시</strong><pre>{
+  "reply": "12월 30일 밤 11시에 새벽 라디오 라이브가 있어, 응!",
+  "photo_url": null
+}</pre></div></div><ul><li><b>200</b> 답변 생성</li><li><b>401</b> 토큰 누락·오류·만료</li><li><b>404</b> 해당 아이돌 없음</li><li><b>422</b> 잘못된 번호 또는 메시지 누락·공백</li><li><b>502</b> 외부 모델 실패로 답변을 만들 수 없음</li><li><b>504</b> 외부 모델 응답 시간 초과</li></ul></article>
+<article><h3>지난 대화와 사진 보기</h3><p><b class="method GET">GET</b> <code>/idols/{idol_number}/messages</code> · 로그인한 회원</p><div class="pair"><div><strong>요청 예시</strong><pre>경로 idol_number=1</pre></div><div><strong>성공 응답 예시</strong><pre>[
+  {
+    "role": "user",
+    "content": "사진 보내 줘",
+    "photo_url": null
+  },
+  {
+    "role": "assistant",
+    "content": "라디오 부스에서 찍었어!",
+    "photo_url": "/photos/example.png"
+  }
+]</pre></div></div><ul><li><b>200</b> 내 대화 시간순 조회 (없으면 [])</li><li><b>401</b> 토큰 누락·오류·만료</li><li><b>404</b> 해당 아이돌 없음</li><li><b>422</b> 번호가 양의 정수가 아님</li></ul></article><a href="#top">라우터 목록으로 ↑</a></section>
+<section id="memos"><h2>메모 <small>· memos.py</small></h2>
+<article><h3>내 메모 보기</h3><p><b class="method GET">GET</b> <code>/me/memos</code> · 로그인한 회원</p><div class="pair"><div><strong>요청 예시</strong><pre>쿼리 예시 ?idol_number=1
+생략하면 모든 아이돌이 나에 대해 남긴 메모.</pre></div><div><strong>성공 응답 예시</strong><pre>[
+  {
+    "memo_number": 7,
+    "idol_number": 1,
+    "content": "다음 주 면접 예정"
+  }
+]</pre></div></div><ul><li><b>200</b> 내 메모 조회 (없으면 [])</li><li><b>401</b> 토큰 누락·오류·만료</li><li><b>422</b> 번호가 양의 정수가 아님</li></ul></article>
+<article><h3>내 메모 지우기</h3><p><b class="method DELETE">DELETE</b> <code>/me/memos/{memo_number}</code> · 로그인한 회원</p><div class="pair"><div><strong>요청 예시</strong><pre>경로 memo_number=7</pre></div><div><strong>성공 응답 예시</strong><pre>본문 없음</pre></div></div><ul><li><b>204</b> 삭제 성공</li><li><b>401</b> 토큰 누락·오류·만료</li><li><b>403</b> 다른 회원 소유의 메모</li><li><b>404</b> 해당 메모 없음</li><li><b>422</b> 번호가 양의 정수가 아님</li></ul></article><a href="#top">라우터 목록으로 ↑</a></section>
+<section id="manager"><h2>매니저 <small>· manager.py</small></h2>
+<article><h3>아이돌 일정 등록</h3><p><b class="method POST">POST</b> <code>/manager/schedules</code> · 매니저</p><div class="pair"><div><strong>요청 예시</strong><pre>{
+  "idol_number": 1,
+  "title": "온라인 팬미팅",
+  "kind": "팬미팅",
+  "starts_at": "2027-01-09T19:00"
+}</pre></div><div><strong>성공 응답 예시</strong><pre>{
+  "schedule_number": 4,
+  "idol_number": 1,
+  "title": "온라인 팬미팅",
+  "kind": "팬미팅",
+  "starts_at": "2027-01-09T19:00"
+}</pre></div></div><ul><li><b>201</b> 등록 성공</li><li><b>401</b> 토큰 누락·오류·만료</li><li><b>403</b> 팬 계정으로 요청</li><li><b>404</b> 해당 아이돌 없음</li><li><b>409</b> 같은 아이돌의 같은 시각에 일정 존재</li><li><b>422</b> 필수 값 누락·공백, 잘못된 번호 또는 시각</li></ul></article><a href="#top">라우터 목록으로 ↑</a></section>
+<section><h2>설계 이유와 검토할 선택</h2><ul><li>같은 데이터를 다루는 기능은 한 라우터에 모읍니다. 일정 조회는 공개하고 등록은 매니저 라우터로 분리해 모든 관리 요청에 같은 권한 검사를 적용합니다.</li><li>경로의 번호는 대상 하나를 지정하고 쿼리는 목록을 좁힙니다. 대화 전송과 조회는 같은 주소에서 POST와 GET으로 구분합니다.</li><li>공통 로그인 의존성이 토큰을 확인해 현재 회원을 전달하고, 매니저 의존성은 그 회원의 역할을 확인합니다. 대화와 메모는 서버가 확인한 회원 번호와 아이돌 번호로 구분합니다. 가입 시 역할은 서버가 fan으로 정하고 manager는 서버 시작 때 준비합니다. 비밀번호는 응답에서 제외합니다.</li><li>일정 시각은 한국 시각 YYYY-MM-DDTHH:mm으로 통일합니다. DB에서 아이디와 (아이돌 번호, 일정 시각)의 중복을 각각 막아 동시에 등록해도 409로 응답합니다.</li><li>번호·날짜·공백 검증과 아이돌 존재 확인을 마친 뒤 에이전트를 호출합니다. SQL은 DB 계층에서 처리하고 서비스가 보고한 오류는 API에서 상태 코드로 변환합니다. 오류 본문은 예를 들어 {"detail":"이미 등록된 일정입니다"}로 통일하는 안입니다. FastAPI 기본 422 형식까지 통일하려면 검증 오류 처리기가 필요합니다.</li><li>메모 삭제에서 타인 소유는 403, 없는 번호는 404로 구분하는 안입니다. 번호 존재 여부를 감추고 싶다면 둘 다 404로 할지 검토하세요.</li><li>사진은 API 서버에서 열 수 있는 주소로 반환합니다. 팬 화면은 상대 주소 앞에 API 서버 주소를 붙여 표시하고, 사진이 없는 답은 null로 처리합니다.</li></ul></section></main></html>
+
+<!-- 사진 도구의 생성 실패·시간 초과·일일 한도는 가능한 경우 안내 reply와 photo_url: null로 반환합니다. 답변 생성 자체가 실패하면 502/504입니다. -->
