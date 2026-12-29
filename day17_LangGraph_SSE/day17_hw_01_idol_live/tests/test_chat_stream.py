@@ -2,7 +2,6 @@ import asyncio
 import json
 import shutil
 import socket
-import sys
 import threading
 import time
 from contextlib import closing
@@ -26,19 +25,6 @@ from app.core.security import hash_token
 from app.db import messages, tokens, users
 from app.db.init_db import connect_db, initialize_db
 from app.services import chat
-
-
-@pytest.fixture(autouse=True)
-def windows_test_socketpair(monkeypatch):
-    # This PC intermittently raises WinError 10014 even for a bare IPv4
-    # socket.listen(). Isolate tests via IPv6 loopback; never patch the app.
-    if sys.platform == "win32":
-        original = socket.socketpair
-
-        def ipv6_socketpair(family=socket.AF_INET6, type=socket.SOCK_STREAM, proto=0):
-            return original(family, type, proto)
-
-        monkeypatch.setattr(socket, "socketpair", ipv6_socketpair)
 
 
 class ScriptedAgent:
